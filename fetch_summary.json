@@ -1,0 +1,19 @@
+{
+ "ok": 0,
+ "skip": 0,
+ "fail": 3,
+ "failures": [
+  [
+   "cAriusuJsmw",
+   "fail:ERROR: [youtube] cAriusuJsmw: Sign in to confirm you\u2019re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat"
+  ],
+  [
+   "DryMIxMf3VU",
+   "fail:ERROR: [youtube] DryMIxMf3VU: Sign in to confirm you\u2019re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat"
+  ],
+  [
+   "s9zNQoYNct8",
+   "fail:ERROR: [youtube] s9zNQoYNct8: Sign in to confirm you\u2019re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat"
+  ]
+ ]
+}
