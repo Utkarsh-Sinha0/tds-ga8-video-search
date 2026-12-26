@@ -47,6 +47,7 @@ jobs:
           FORCE: ${{ github.event.inputs.force || 'false' }}
         run: |
           if [ "${{ matrix.shard }}" -ge "$SHARDS" ]; then echo "shard out of range, skipping"; exit 0; fi
+          mkdir -p transcripts
           EXTRA=""
           if [ "$FORCE" = "true" ]; then EXTRA="--force"; fi
           python scripts/fetch_transcribeyt.py --ids-file ids.txt --out transcripts --shard "${{ matrix.shard }}" --shards "$SHARDS" --limit "$LIMIT" --delay "$DELAY" $EXTRA
@@ -54,7 +55,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add transcripts fetch_summary_${{ matrix.shard }}.json
+          git add -A transcripts
+          git add -A fetch_summary_${{ matrix.shard }}.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -m "Add transcripts shard ${{ matrix.shard }} [skip ci]"
           for i in 1 2 3 4 5 6 7 8; do
