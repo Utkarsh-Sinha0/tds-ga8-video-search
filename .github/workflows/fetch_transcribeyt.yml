@@ -1,0 +1,65 @@
+name: Fetch transcripts (transcribeyoutube API)
+
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "Number of shards/jobs"
+        required: false
+        default: "20"
+      limit:
+        description: "Max IDs per shard (0 = all)"
+        required: false
+        default: "0"
+      delay:
+        description: "Seconds between requests per shard"
+        required: false
+        default: "12.5"
+      force:
+        description: "Force refetch existing"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch shard ${{ matrix.shard }}
+        env:
+          SHARDS: ${{ github.event.inputs.shards || '20' }}
+          LIMIT: ${{ github.event.inputs.limit || '0' }}
+          DELAY: ${{ github.event.inputs.delay || '12.5' }}
+          FORCE: ${{ github.event.inputs.force || 'false' }}
+        run: |
+          if [ "${{ matrix.shard }}" -ge "$SHARDS" ]; then echo "shard out of range, skipping"; exit 0; fi
+          EXTRA=""
+          if [ "$FORCE" = "true" ]; then EXTRA="--force"; fi
+          python scripts/fetch_transcribeyt.py --ids-file ids.txt --out transcripts --shard "${{ matrix.shard }}" --shards "$SHARDS" --limit "$LIMIT" --delay "$DELAY" $EXTRA
+      - name: Commit shard ${{ matrix.shard }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add transcripts fetch_summary_${{ matrix.shard }}.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Add transcripts shard ${{ matrix.shard }} [skip ci]"
+          for i in 1 2 3 4 5 6 7 8; do
+            git pull --rebase --autostash origin main || true
+            if git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            sleep $((RANDOM % 5 + 3))
+          done
+          echo "push failed after retries"; exit 1
